@@ -1,0 +1,3 @@
+- insert:
+    - id: dsh-acp-hider
+      name: '@ianwusb/dsh-acp-hider'

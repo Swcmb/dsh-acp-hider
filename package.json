@@ -1,0 +1,36 @@
+{
+  "name": "@ianwusb/dsh-acp-hider",
+  "version": "0.1.0",
+  "description": "Display-only filter that hides billion-context ACP tags (<acp ...>mXXXXX</acp>) and their truncated fragments from DSH chat text. Never touches the session log or the model input.",
+  "type": "module",
+  "main": "lib/client.js",
+  "license": "GPL-3.0-or-later",
+  "author": "Swcmb",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Swcmb/dsh-acp-hider.git"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "COPYING",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-modules"
+      ]
+    }
+  }
+}

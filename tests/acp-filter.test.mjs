@@ -89,3 +89,40 @@ test('残片与完整标签混合', () => {
   const input = '<acp tokens="74" type="text" time="2026-11-28 07:56:37">m03984</acp>中间="2026-12-01 20:58:29">m00093尾';
   assert.equal(stripAcpTags(input), '中间尾');
 });
+
+test('内核一致性: client.js 内联副本与 acp-filter.js 保持同步', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { fileURLToPath } = await import('node:url');
+  const path = await import('node:path');
+  const dir = path.dirname(fileURLToPath(import.meta.url));
+  const filterSrc = readFileSync(path.join(dir, '..', 'lib', 'acp-filter.js'), 'utf8');
+  const clientSrc = readFileSync(path.join(dir, '..', 'lib', 'client.js'), 'utf8');
+
+  const extract = (src, name) => {
+    const m = src.match(new RegExp(`(?:const|var)\s+${name}\s*=\s*([^;\n]+)`));
+    return m ? m[1].trim() : null;
+  };
+
+  for (const name of ['REF', 'DEBRIS']) {
+    assert.equal(extract(clientSrc, name), extract(filterSrc, name), `${name} 漂移`);
+  }
+  // 正则定义跨行，逐个核对模式字符串与 flags。
+  for (const name of ['WHOLE_TAG', 'FRAGMENT', 'STRAY_OPEN']) {
+    const pat = (src) => {
+      const re = new RegExp(`${name}\\s*=\\s*(?:new RegExp\\()\\s*'([^']*)'`, 'g');
+      const m = re.exec(src);
+      return m ? m[1] : null;
+    };
+    assert.equal(pat(clientSrc), pat(filterSrc), `${name} 模式漂移`);
+  }
+});
+
+test('行中截断的开始标签（后接换行）也被清除', () => {
+  const input = '<acp tokens="74" type="text"\n正文开始';
+  assert.equal(stripAcpTags(input), '\n正文开始');
+});
+
+test('无闭合尖括号的 <acp 深残片被清除', () => {
+  const input = '<acp tokens="74" type="text" time="2026-12-01 20:58:02" 正文';
+  assert.equal(stripAcpTags(input), '正文');
+});

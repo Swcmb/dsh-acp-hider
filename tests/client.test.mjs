@@ -163,6 +163,26 @@ test('apply 保留没有前导 > 的普通裸 ref 文本节点', () => {
   assert.deepEqual(e.childNodes.map((node) => node.nodeValue), ['参考编号 ', 'm01815', ' 与正文']);
 });
 
+test('apply 清理段落开头 p> 与正文同处一个文本节点的残片', () => {
+  const env = makeEnv();
+  const e = elementText('p', 'p>\nOIDC 这步已经有清晰边界了：`--allow-publish` 需要本人确认。');
+  env.elements.push(e);
+  const exports = env.registrations[0].factory();
+  exports.apply({ slots: {} });
+  env.flush();
+  assert.equal(e.child.nodeValue, 'OIDC 这步已经有清晰边界了：`--allow-publish` 需要本人确认。');
+});
+
+test('apply 保留正文中的 p> 与比较表达式', () => {
+  const env = makeEnv();
+  const e = elementText('p', '示例 p> 不是残片，a > b 也保留。');
+  env.elements.push(e);
+  const exports = env.registrations[0].factory();
+  exports.apply({ slots: {} });
+  env.flush();
+  assert.equal(e.child.nodeValue, '示例 p> 不是残片，a > b 也保留。');
+});
+
 test('apply 跳过 script/style 文本节点', () => {
   const env = makeEnv();
   const s = elementText('script', 'const x = "<acp>m00093</acp>";');

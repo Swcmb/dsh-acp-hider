@@ -107,7 +107,7 @@ test('内核一致性: client.js 内联副本与 acp-filter.js 保持同步', as
     assert.equal(extract(clientSrc, name), extract(filterSrc, name), `${name} 漂移`);
   }
   // 正则定义跨行，逐个核对模式字符串与 flags。
-  for (const name of ['DSML_TAG', 'WHOLE_TAG', 'FRAGMENT', 'STRAY_OPEN']) {
+  for (const name of ['DSML_TAG', 'WHOLE_TAG', 'FRAGMENT', 'STRAY_OPEN', 'LEADING_ACP_TAIL']) {
     const pat = (src) => {
       const re = new RegExp(`${name}\\s*=\\s*(?:new RegExp\\()\\s*'([^']*)'`, 'g');
       const m = re.exec(src);
@@ -158,5 +158,20 @@ test('DSML 标记后再出现 </acp> 不残留', () => {
 
 test('普通文本中的 ｜｜DSML｜｜ 字样（非标签）不被误伤', () => {
   const input = '文档里写的是 ｜｜DSML｜｜ 这种标记，不是标签。';
+  assert.equal(stripAcpTags(input), input);
+});
+
+test('段落开头的 p> 残片被移除', () => {
+  const input = 'p>\nOIDC 这步已经有清晰边界了：`--allow-publish` 需要本人确认。';
+  assert.equal(stripAcpTags(input), 'OIDC 这步已经有清晰边界了：`--allow-publish` 需要本人确认。');
+});
+
+test('p> 后直接跟正文不算残片，保留原样', () => {
+  const input = 'p>5 是普通文本，前文 p> 后文也是普通文本。';
+  assert.equal(stripAcpTags(input), input);
+});
+
+test('HTML 示例与比较表达式中的 p> 不被误伤', () => {
+  const input = '<p>标签</p>\n如果 a > b 则成立，代码里写 p> 也只是示例。';
   assert.equal(stripAcpTags(input), input);
 });

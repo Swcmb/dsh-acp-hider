@@ -139,3 +139,12 @@ test('测试钩子暴露 stripAcpTags', () => {
   assert.equal(typeof env.sandbox.__DSH_ACP_HIDER_TEST__.stripAcpTags, 'function');
   assert.equal(env.sandbox.__DSH_ACP_HIDER_TEST__.stripAcpTags('="2026-12-01 20:58:29">m00093'), '');
 });
+
+test('包元数据同时提供 host 与 client 入口', async () => {
+  const pkg = JSON.parse(readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  assert.equal(pkg.main, 'lib/index.js');
+  assert.equal(pkg.exports['.'], './lib/index.js');
+  assert.equal(pkg.exports['./client'], './lib/client.js');
+  const host = await import(new URL('../lib/index.js', import.meta.url).href);
+  assert.equal(typeof host.apply, 'function');
+});

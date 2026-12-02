@@ -4,6 +4,11 @@
   "description": "Display-only filter that hides billion-context ACP tags (<acp ...>mXXXXX</acp>) and their truncated fragments from DSH chat text. Never touches the session log or the model input.",
   "type": "module",
   "main": "lib/client.js",
+  "exports": {
+    ".": "./lib/client.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
   "license": "GPL-3.0-or-later",
   "author": "Swcmb",
   "repository": {

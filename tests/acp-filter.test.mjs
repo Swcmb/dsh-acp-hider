@@ -103,11 +103,11 @@ test('内核一致性: client.js 内联副本与 acp-filter.js 保持同步', as
     return m ? m[1].trim() : null;
   };
 
-  for (const name of ['REF', 'DEBRIS']) {
+  for (const name of ['REF', 'DEBRIS', 'DSML_CLOSE']) {
     assert.equal(extract(clientSrc, name), extract(filterSrc, name), `${name} 漂移`);
   }
   // 正则定义跨行，逐个核对模式字符串与 flags。
-  for (const name of ['WHOLE_TAG', 'FRAGMENT', 'STRAY_OPEN']) {
+  for (const name of ['DSML_TAG', 'WHOLE_TAG', 'FRAGMENT', 'STRAY_OPEN']) {
     const pat = (src) => {
       const re = new RegExp(`${name}\\s*=\\s*(?:new RegExp\\()\\s*'([^']*)'`, 'g');
       const m = re.exec(src);
@@ -125,4 +125,38 @@ test('行中截断的开始标签（后接换行）也被清除', () => {
 test('无闭合尖括号的 <acp 深残片被清除', () => {
   const input = '<acp tokens="74" type="text" time="2026-12-01 20:58:02" 正文';
   assert.equal(stripAcpTags(input), '正文');
+});
+
+test('用户样本: ACP 标签后跟多个 DSML 闭合标记', () => {
+  const input = '<acp tokens="53" type="text" time="2026-12-02 16:23:25">m01778</｜｜DSML｜｜ parameter> </｜｜DSML｜｜ invoke> </｜｜DSML｜｜ calls>';
+  assert.equal(stripAcpTags(input), '');
+});
+
+test('DSML 混合形态保留两侧正文', () => {
+  const input = '开头<acp tokens="53" type="text" time="2026-12-02 16:23:25">m01778</｜｜DSML｜｜ calls>结尾';
+  assert.equal(stripAcpTags(input), '开头结尾');
+});
+
+test('DSML 混合形态可只带一个闭合标记', () => {
+  const input = '<acp tokens="53">m01778</｜｜DSML｜｜ parameter>';
+  assert.equal(stripAcpTags(input), '');
+});
+
+test('独立 DSML 闭合标记（不伴随 ACP）也被清除', () => {
+  assert.equal(stripAcpTags('正文</｜｜DSML｜｜ invoke>继续'), '正文继续');
+});
+
+test('DSML 混合形态的 JSON 转义变体被清除', () => {
+  const input = '<acp tokens=\\"53\\" type=\\"text\\">m01778</｜｜DSML｜｜ parameter>';
+  assert.equal(stripAcpTags(input), '');
+});
+
+test('DSML 标记后再出现 </acp> 不残留', () => {
+  const input = '<acp tokens="53">m01778</｜｜DSML｜｜ parameter></acp>正文';
+  assert.equal(stripAcpTags(input), '正文');
+});
+
+test('普通文本中的 ｜｜DSML｜｜ 字样（非标签）不被误伤', () => {
+  const input = '文档里写的是 ｜｜DSML｜｜ 这种标记，不是标签。';
+  assert.equal(stripAcpTags(input), input);
 });

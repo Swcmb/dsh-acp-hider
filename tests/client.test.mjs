@@ -18,10 +18,19 @@ class TextNode {
   }
 }
 class ElementNode {
-  constructor(tagName, text) {
+  constructor(tagName, texts) {
     this.tagName = tagName.toUpperCase();
-    this.child = new TextNode(text);
-    this.child.parentElement = this;
+    const values = Array.isArray(texts) ? texts : [texts];
+    this.childNodes = values.map((value) => {
+      const node = new TextNode(value);
+      node.parentElement = this;
+      return node;
+    });
+    for (let i = 1; i < this.childNodes.length; i += 1) {
+      this.childNodes[i - 1].nextSibling = this.childNodes[i];
+      this.childNodes[i].previousSibling = this.childNodes[i - 1];
+    }
+    this.child = this.childNodes[0];
   }
 }
 
@@ -37,12 +46,12 @@ function makeEnv() {
     body: { querySelectorAll() { return []; } },
     addEventListener() {},
     createTreeWalker(root) {
+      const nodes = elements.flatMap((element) => element.childNodes);
       let idx = -1;
       return {
         nextNode() {
           idx += 1;
-          while (idx < elements.length && elements[idx].child == null) idx += 1;
-          return idx < elements.length ? elements[idx].child : null;
+          return idx < nodes.length ? nodes[idx] : null;
         },
       };
     },
@@ -112,6 +121,46 @@ test('apply 后清理残片文本节点', () => {
   exports.apply({ slots: {} });
   env.flush();
   assert.equal(e.child.nodeValue, '更好的做法接下来');
+});
+
+test('apply 清理 Markdown 拆分的 > 与裸 ref 两个文本节点', () => {
+  const env = makeEnv();
+  const e = elementText('p', ['>', 'm01815', '', '\n真实样本拿到了']);
+  env.elements.push(e);
+  const exports = env.registrations[0].factory();
+  exports.apply({ slots: {} });
+  env.flush();
+  assert.deepEqual(e.childNodes.map((node) => node.nodeValue), ['', '', '', '\n真实样本拿到了']);
+});
+
+test('apply 清理 Markdown 拆分后带换行的裸 ref 文本节点', () => {
+  const env = makeEnv();
+  const e = elementText('p', ['>', 'm01778\n\n', '\n正文']);
+  env.elements.push(e);
+  const exports = env.registrations[0].factory();
+  exports.apply({ slots: {} });
+  env.flush();
+  assert.deepEqual(e.childNodes.map((node) => node.nodeValue), ['', '', '\n正文']);
+});
+
+test('apply 清理同一段正文里多组拆分的 ACP 残片', () => {
+  const env = makeEnv();
+  const e = elementText('p', ['>', 'm01822', ' ', '>', 'm01823', '\n正文']);
+  env.elements.push(e);
+  const exports = env.registrations[0].factory();
+  exports.apply({ slots: {} });
+  env.flush();
+  assert.deepEqual(e.childNodes.map((node) => node.nodeValue), ['', '', ' ', '', '', '\n正文']);
+});
+
+test('apply 保留没有前导 > 的普通裸 ref 文本节点', () => {
+  const env = makeEnv();
+  const e = elementText('p', ['参考编号 ', 'm01815', ' 与正文']);
+  env.elements.push(e);
+  const exports = env.registrations[0].factory();
+  exports.apply({ slots: {} });
+  env.flush();
+  assert.deepEqual(e.childNodes.map((node) => node.nodeValue), ['参考编号 ', 'm01815', ' 与正文']);
 });
 
 test('apply 跳过 script/style 文本节点', () => {

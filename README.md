@@ -1,64 +1,181 @@
-# dsh-acp-hider
+# @swcmb/dsh-acp-hider
 
-一个 [DSH (DeepSeek Harness)](https://www.deepseek.com/) 桌面端插件：把
-`billion-context` 的 ACP 标签（`<acp tokens="74" type="text" time="...">m03984</acp>`）
-及其被 Markdown 渲染截断后留下的各种残片，从聊天正文里隐藏掉。
+**A display-only ACP residue cleaner for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness).**
 
-**只做显示层过滤。** 不改 `billion-context`、不改代理请求、不改会话存档：
-模型照常收到 ACP 标签（压缩功能不受影响），session JSONL 原样保留，
-插件只保证你在界面上看不到这堆噪音。
+billion-context can prefix messages with ACP references such as:
 
-## 背景
+~~~text
+<acp tokens="74" type="text" time="2026-12-01 20:58:29">m03984</acp>
+~~~
 
-`billion-context` 代理给每条 text 消息前缀一个 `<acp ...>mXXXXX</acp>` 引用标签，
-系统提示词要求模型 `NEVER echo`，但模型仍会回显。回显的标签经 Markdown 渲染后，
-`<acp ...>` 与 `</acp>` 常被当作 HTML 标签吃掉，留下 `="2026-12-01 20:58:29">m00093`
-这类千奇百怪的残片。本插件用一组锚定在 `m\d{4,6}` 引用 ID 上的正则，把这些形态
-（完整标签、JSON 转义形态、各种截断残片、串联残片、孤立开/闭标签）统一清除。
+When a model echoes these references, DSH's Markdown/HTML rendering can consume part of the tag and leave timestamp, attribute, or reference fragments in the visible answer. This plugin removes those artifacts from rendered text nodes.
 
-## 正则策略
+- **Package:** \`@swcmb/dsh-acp-hider\`
+- **Runtime:** Node.js \`>=22.19.0\`
+- **License:** GPL-3.0-or-later
 
-| 层 | 模式 | 处理对象 |
-|---|---|---|
-| 1 | `<\/?acp ...>mNNNNN<\/acp>` | 完整标签（含 JSON 转义形态） |
-| 2 | ` debris >mNNNNN<\/acp>?` | 截断残片（`=`/引号/时间戳/type/time/tokens 碎片 + `>` + 引用 ID） |
-| 3 | `<acp ...>` / `</acp>` | 孤立开/闭标签 |
+[Features](#features) · [Requirements](#requirements) · [Installation](#installation) · [Limitations](#limitations) · [Tests](#tests)
 
-防误伤设计：
+## What it does
 
-- 残片字符集全部为 ASCII（引号、等号、数字、`-` `:` `.` `/` 空格、字母），
-  中文正文天然构成边界，永远不会被吞进正则。
-- 引用 ID 锚定 `m` + 4-6 位数字，普通英文单词与短数字不受影响。
-- `script` / `style` / `textarea` 内的文本不处理。
+The plugin installs one DSH Client Module and scans rendered page text nodes. It removes ACP/DSML artifacts while preserving surrounding assistant prose.
 
-## 安装（desktop profile 手工三步）
+### Filtered forms
 
-`desktop` profile 由 Electron 独占管理，需手工安装后重启 DSH：
+| Form | Example shape |
+|---|---|
+| Complete ACP tags | \`<acp ...>m03984</acp>\` |
+| JSON-escaped ACP attributes | \`<acp tokens=\\"74\\">m03984</acp>\` |
+| Truncated attribute fragments | \`="2026-12-01 20:58:29">m00093\` |
+| Concatenated fragments | Multiple timestamp/ref fragments joined together |
+| Incomplete opening tags | An ACP opening tag whose closing angle bracket was lost |
+| Stray closing tags | \`</acp>\` |
+| ACP followed by echoed DSML closing markers | \`</｜｜DSML｜｜ parameter>\`, \`</｜｜DSML｜｜ invoke>\`, and related closing markers |
+| Paragraph-leading closing-tag residue | \`p>\` at the start of a text node followed by a line break |
+| Markdown-split references | A text node containing only \`mNNNN\` is removed when its preceding sibling text node ends with \`>\` |
 
-1. profile `package.json` 的 `dependencies` 加
-   `"@swcmb/dsh-acp-hider": "link:D:/dsh-acp-hider"`（先备份）；
-2. `dsh.profile.bundles` 末尾追加 `@swcmb/dsh-acp-hider`；
-3. `node_modules/@swcmb/dsh-acp-hider` 建 junction 指向仓库。
+The filter handles the observed raw and escaped forms, mixed ACP/DSML forms, and fragments that occur before or between normal text.
 
-重启 DSH 后，renderer console 会出现 `[dsh-acp-hider] installed` 诊断行。
+### How it works
 
-## 边界
+1. DSH loads the package's single Client Module.
+2. The module performs an initial scan of the page body.
+3. A MutationObserver watches for newly rendered or updated DOM content.
+4. Mutations are coalesced and cleaned on the next animation frame (with a timeout fallback).
+5. The filter edits only matching DOM text nodes. It skips text inside \`SCRIPT\`, \`STYLE\`, and \`TEXTAREA\` elements.
 
-- 不修改 `billion-context` 的包文件与配置。
-- 不修改 DSH 的会话事件流：存档里的标签保持原样（append-only log 无写入前过滤点）。
-- 显示层过滤在 React 重渲染时可能被短暂还原，MutationObserver 会在下一帧重新清理。
-- 复制消息文本走的是 DSH 自己的 copy 逻辑，复制到的仍是原始文本（含标签）；
-  这是"只改显示"设计的固有边界。
+The matching rules are anchored to ACP reference IDs shaped as a lowercase \`m\` followed by 4–6 digits and to the ASCII characters used by ACP attributes. This keeps ordinary Chinese prose, regular numbers, short identifiers such as \`m3\`, and unrelated comparison expressions outside the matched forms.
 
-## 测试
+## Requirements
 
-```bash
+- DeepSeek Harness with the Client Module Loader and a browser renderer.
+- Node.js 22.19.0 or newer for the package Host entry and scripts.
+- billion-context when you need to filter billion-context ACP references. The plugin does not start or configure billion-context.
+- A profile in which the package's DSH bundle is enabled.
+
+The package declares no third-party npm runtime dependencies. Its Host entry is intentionally empty; it exists so DSH's bundle scanner can load the package's Client script.
+
+## Installation
+
+### A. Install into a regular CLI-managed profile
+
+For a profile managed by the DSH CLI:
+
+~~~bash
+dsh plugin --profile <profile> add @swcmb/dsh-acp-hider@latest
+~~~
+
+For example:
+
+~~~bash
+dsh plugin --profile web add @swcmb/dsh-acp-hider@latest
+~~~
+
+Inspect the resulting bundle composition and start or restart the profile:
+
+~~~bash
+dsh --profile web --dump-config
+dsh --profile web
+~~~
+
+Replace \`web\` with the profile that actually renders your DSH chat. The \`dsh plugin\` command forwards package operations to pnpm, so pnpm must be on PATH.
+
+### B. Install from a local checkout
+
+From the repository directory:
+
+~~~bash
+git clone https://github.com/Swcmb/dsh-acp-hider.git
+cd dsh-acp-hider
+dsh plugin --profile <profile> add .
+~~~
+
+DSH/pnpm links the local checkout into the selected CLI-managed profile. Restart the profile after adding the bundle.
+
+### C. Install into the Electron-managed Desktop profile
+
+The Electron Desktop installation owns its \`desktop\` profile. The standalone npm DSH CLI does not manage that reserved profile. For the Desktop profile, install the package link and bundle registration in the profile that the Desktop application actually uses.
+
+1. Back up the Desktop profile's \`package.json\`.
+2. Add the package dependency and bundle name to that file:
+
+~~~json
+{
+  "dependencies": {
+    "@swcmb/dsh-acp-hider": "link:D:/path/to/dsh-acp-hider"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@swcmb/dsh-acp-hider"
+      ]
+    }
+  }
+}
+~~~
+
+Merge these entries into the existing objects and existing bundle array. Preserve all other dependencies and bundle entries.
+
+3. Create the package junction from an elevated or normal PowerShell session, depending on the permissions of the profile directory:
+
+~~~powershell
+$Profile = "<DSH_HOME>\profiles\desktop"
+$Repo = "D:\path\to\dsh-acp-hider"
+$PackageLink = Join-Path $Profile "node_modules\@swcmb\dsh-acp-hider"
+
+New-Item -ItemType Directory -Force (Split-Path $PackageLink) | Out-Null
+New-Item -ItemType Junction -Path $PackageLink -Target $Repo
+~~~
+
+4. Restart the DSH Desktop application. Open the renderer developer console and look for:
+
+~~~text
+[dsh-acp-hider] installed
+~~~
+
+Use the actual Desktop profile directory and repository path for your machine. Do not point the junction at a temporary clone that may later be moved.
+
+## Limitations and data boundaries
+
+This plugin intentionally changes the rendered DOM only.
+
+- **Model input is unchanged.** ACP markers continue to reach the model; billion-context compression behavior is not modified.
+- **Session history is unchanged.** The append-only session log and stored JSONL content retain the original text.
+- **No upstream changes.** The plugin does not modify billion-context source files, configuration, proxy requests, or ledger data.
+- **Copy behavior is unchanged.** DSH's own copy action may read the original message text, so copied text can still contain ACP markers even when the rendered message looks clean.
+- **Rerender timing:** React can recreate a text node after the filter has cleaned it. The MutationObserver cleans the replacement on its next scheduled pass, so a brief flash of residue can occur.
+- **Scope:** the observer scans page text nodes and applies narrow ACP/DSML patterns. It is not a general-purpose HTML sanitizer or markdown formatter.
+
+## Tests
+
+Run the test suite from the repository root:
+
+~~~bash
 node --test tests/*.test.mjs
-```
+~~~
 
-覆盖：完整标签、JSON 转义、用户报告的全部残片样本、串联残片、混合形态，
-以及防误伤用例（普通数字、`m` 开头单词、尖括号比较、纯中文长文）。
+Coverage includes:
+
+- Complete and JSON-escaped ACP tags.
+- Timestamp/attribute fragments, concatenated fragments, and mixed content.
+- Incomplete opening tags, stray closing tags, and DSML closing markers.
+- Markdown-split text nodes and paragraph-leading \`p>\` residue.
+- Ordinary numbers, Chinese prose, unrelated \`m\` identifiers, and comparison expressions.
+- Skipping script/style/textarea nodes.
+- Client module registration and Host/Client package entry contracts.
+- Consistency between the standalone filter and the filter code in the DSH Client bundle.
+
+## Source layout
+
+| Path | Purpose |
+|---|---|
+| \`lib/index.js\` | Empty Host entry required for bundle discovery |
+| \`lib/client.js\` | DSH Client Module, DOM scan, observer, and inline filter |
+| \`lib/acp-filter.js\` | Standalone filter implementation used by tests |
+| \`cordis.patch.yml\` | Registers the package as a DSH bundle |
+| \`tests/acp-filter.test.mjs\` | String-filter regression tests |
+| \`tests/client.test.mjs\` | Client module and DOM behavior tests |
 
 ## License
 
-[GPL-3.0-or-later](COPYING)。
+[GPL-3.0-or-later](COPYING).

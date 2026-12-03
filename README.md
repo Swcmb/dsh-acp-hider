@@ -1,4 +1,4 @@
-# @swcmb/dsh-acp-hider
+# dsh-acp-hider
 
 **A display-only ACP residue cleaner for [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness).**
 

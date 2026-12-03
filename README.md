@@ -59,7 +59,13 @@ The package declares no third-party npm runtime dependencies. Its Host entry is 
 
 ### A. Install into a regular CLI-managed profile
 
-For a profile managed by the DSH CLI:
+For a profile managed by the DSH CLI, install the hider into the profile that renders the conversation. When you use it to clean billion-context ACP markers, install both packages into that same profile:
+
+~~~bash
+dsh plugin --profile <profile> add billion-context@latest @swcmb/dsh-acp-hider@latest
+~~~
+
+If billion-context is already installed, add only the hider:
 
 ~~~bash
 dsh plugin --profile <profile> add @swcmb/dsh-acp-hider@latest
@@ -68,7 +74,7 @@ dsh plugin --profile <profile> add @swcmb/dsh-acp-hider@latest
 For example:
 
 ~~~bash
-dsh plugin --profile web add @swcmb/dsh-acp-hider@latest
+dsh plugin --profile web add billion-context@latest @swcmb/dsh-acp-hider@latest
 ~~~
 
 Inspect the resulting bundle composition and start or restart the profile:

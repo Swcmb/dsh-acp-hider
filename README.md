@@ -10,8 +10,8 @@ billion-context can prefix messages with ACP references such as:
 
 When a model echoes these references, DSH's Markdown/HTML rendering can consume part of the tag and leave timestamp, attribute, or reference fragments in the visible answer. This plugin removes those artifacts from rendered text nodes.
 
-- **Package:** \`@swcmb/dsh-acp-hider\`
-- **Runtime:** Node.js \`>=22.19.0\`
+- **Package:** `@swcmb/dsh-acp-hider`
+- **Runtime:** Node.js `>=22.19.0`
 - **License:** GPL-3.0-or-later
 
 [Features](#features) · [Requirements](#requirements) · [Installation](#installation) · [Limitations](#limitations) · [Tests](#tests)
@@ -24,15 +24,15 @@ The plugin installs one DSH Client Module and scans rendered page text nodes. It
 
 | Form | Example shape |
 |---|---|
-| Complete ACP tags | \`<acp ...>m03984</acp>\` |
-| JSON-escaped ACP attributes | \`<acp tokens=\\"74\\">m03984</acp>\` |
-| Truncated attribute fragments | \`="2026-12-01 20:58:29">m00093\` |
+| Complete ACP tags | `<acp ...>m03984</acp>` |
+| JSON-escaped ACP attributes | `<acp tokens=\\"74\\">m03984</acp>` |
+| Truncated attribute fragments | `="2026-12-01 20:58:29">m00093` |
 | Concatenated fragments | Multiple timestamp/ref fragments joined together |
 | Incomplete opening tags | An ACP opening tag whose closing angle bracket was lost |
-| Stray closing tags | \`</acp>\` |
-| ACP followed by echoed DSML closing markers | \`</｜｜DSML｜｜ parameter>\`, \`</｜｜DSML｜｜ invoke>\`, and related closing markers |
-| Paragraph-leading closing-tag residue | \`p>\` at the start of a text node followed by a line break |
-| Markdown-split references | A text node containing only \`mNNNN\` is removed when its preceding sibling text node ends with \`>\` |
+| Stray closing tags | `</acp>` |
+| ACP followed by echoed DSML closing markers | `</｜｜DSML｜｜ parameter>`, `</｜｜DSML｜｜ invoke>`, and related closing markers |
+| Paragraph-leading closing-tag residue | `p>` at the start of a text node followed by a line break |
+| Markdown-split references | A text node containing only `mNNNN` is removed when its preceding sibling text node ends with `>` |
 
 The filter handles the observed raw and escaped forms, mixed ACP/DSML forms, and fragments that occur before or between normal text.
 
@@ -42,9 +42,9 @@ The filter handles the observed raw and escaped forms, mixed ACP/DSML forms, and
 2. The module performs an initial scan of the page body.
 3. A MutationObserver watches for newly rendered or updated DOM content.
 4. Mutations are coalesced and cleaned on the next animation frame (with a timeout fallback).
-5. The filter edits only matching DOM text nodes. It skips text inside \`SCRIPT\`, \`STYLE\`, and \`TEXTAREA\` elements.
+5. The filter edits only matching DOM text nodes. It skips text inside `SCRIPT`, `STYLE`, and `TEXTAREA` elements.
 
-The matching rules are anchored to ACP reference IDs shaped as a lowercase \`m\` followed by 4–6 digits and to the ASCII characters used by ACP attributes. This keeps ordinary Chinese prose, regular numbers, short identifiers such as \`m3\`, and unrelated comparison expressions outside the matched forms.
+The matching rules are anchored to ACP reference IDs shaped as a lowercase `m` followed by 4–6 digits and to the ASCII characters used by ACP attributes. This keeps ordinary Chinese prose, regular numbers, short identifiers such as `m3`, and unrelated comparison expressions outside the matched forms.
 
 ## Requirements
 
@@ -78,7 +78,7 @@ dsh --profile web --dump-config
 dsh --profile web
 ~~~
 
-Replace \`web\` with the profile that actually renders your DSH chat. The \`dsh plugin\` command forwards package operations to pnpm, so pnpm must be on PATH.
+Replace `web` with the profile that actually renders your DSH chat. The `dsh plugin` command forwards package operations to pnpm, so pnpm must be on PATH.
 
 ### B. Install from a local checkout
 
@@ -94,9 +94,9 @@ DSH/pnpm links the local checkout into the selected CLI-managed profile. Restart
 
 ### C. Install into the Electron-managed Desktop profile
 
-The Electron Desktop installation owns its \`desktop\` profile. The standalone npm DSH CLI does not manage that reserved profile. For the Desktop profile, install the package link and bundle registration in the profile that the Desktop application actually uses.
+The Electron Desktop installation owns its `desktop` profile. The standalone npm DSH CLI does not manage that reserved profile. For the Desktop profile, install the package link and bundle registration in the profile that the Desktop application actually uses.
 
-1. Back up the Desktop profile's \`package.json\`.
+1. Back up the Desktop profile's `package.json`.
 2. Add the package dependency and bundle name to that file:
 
 ~~~json
@@ -159,8 +159,8 @@ Coverage includes:
 - Complete and JSON-escaped ACP tags.
 - Timestamp/attribute fragments, concatenated fragments, and mixed content.
 - Incomplete opening tags, stray closing tags, and DSML closing markers.
-- Markdown-split text nodes and paragraph-leading \`p>\` residue.
-- Ordinary numbers, Chinese prose, unrelated \`m\` identifiers, and comparison expressions.
+- Markdown-split text nodes and paragraph-leading `p>` residue.
+- Ordinary numbers, Chinese prose, unrelated `m` identifiers, and comparison expressions.
 - Skipping script/style/textarea nodes.
 - Client module registration and Host/Client package entry contracts.
 - Consistency between the standalone filter and the filter code in the DSH Client bundle.
@@ -169,12 +169,12 @@ Coverage includes:
 
 | Path | Purpose |
 |---|---|
-| \`lib/index.js\` | Empty Host entry required for bundle discovery |
-| \`lib/client.js\` | DSH Client Module, DOM scan, observer, and inline filter |
-| \`lib/acp-filter.js\` | Standalone filter implementation used by tests |
-| \`cordis.patch.yml\` | Registers the package as a DSH bundle |
-| \`tests/acp-filter.test.mjs\` | String-filter regression tests |
-| \`tests/client.test.mjs\` | Client module and DOM behavior tests |
+| `lib/index.js` | Empty Host entry required for bundle discovery |
+| `lib/client.js` | DSH Client Module, DOM scan, observer, and inline filter |
+| `lib/acp-filter.js` | Standalone filter implementation used by tests |
+| `cordis.patch.yml` | Registers the package as a DSH bundle |
+| `tests/acp-filter.test.mjs` | String-filter regression tests |
+| `tests/client.test.mjs` | Client module and DOM behavior tests |
 
 ## License
 

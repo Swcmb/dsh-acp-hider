@@ -100,7 +100,13 @@ DSH/pnpm links the local checkout into the selected CLI-managed profile. Restart
 
 ### C. Install into the Electron-managed Desktop profile
 
-The Electron Desktop installation owns its `desktop` profile. The standalone npm DSH CLI does not manage that reserved profile. For the Desktop profile, install the package link and bundle registration in the profile that the Desktop application actually uses.
+The Electron Desktop installation owns its `desktop` profile. The standalone npm DSH CLI does not manage that reserved profile. If billion-context is not installed yet, add it through the Desktop installation's bundled CLI or its plugin manager. The bundled CLI is typically at `<DSH_INSTALL>/resources/runtime/cli/bin/dsh.cmd`:
+
+~~~powershell
+& "<DSH_INSTALL>/resources/runtime/cli/bin/dsh.cmd" plugin --profile desktop add billion-context@latest
+~~~
+
+Then install the hider package link and bundle registration in the profile that the Desktop application actually uses.
 
 1. Back up the Desktop profile's `package.json`.
 2. Add the package dependency and bundle name to that file:

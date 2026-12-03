@@ -1,5 +1,5 @@
 {
-  "name": "@ianwusb/dsh-acp-hider",
+  "name": "@swcmb/dsh-acp-hider",
   "version": "0.1.0",
   "description": "Display-only filter that hides billion-context ACP tags (<acp ...>mXXXXX</acp>) and their truncated fragments from DSH chat text. Never touches the session log or the model input.",
   "type": "module",

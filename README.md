@@ -36,9 +36,9 @@
 `desktop` profile 由 Electron 独占管理，需手工安装后重启 DSH：
 
 1. profile `package.json` 的 `dependencies` 加
-   `"@ianwusb/dsh-acp-hider": "link:D:/dsh-acp-hider"`（先备份）；
-2. `dsh.profile.bundles` 末尾追加 `@ianwusb/dsh-acp-hider`；
-3. `node_modules/@ianwusb/dsh-acp-hider` 建 junction 指向仓库。
+   `"@swcmb/dsh-acp-hider": "link:D:/dsh-acp-hider"`（先备份）；
+2. `dsh.profile.bundles` 末尾追加 `@swcmb/dsh-acp-hider`；
+3. `node_modules/@swcmb/dsh-acp-hider` 建 junction 指向仓库。
 
 重启 DSH 后，renderer console 会出现 `[dsh-acp-hider] installed` 诊断行。
 

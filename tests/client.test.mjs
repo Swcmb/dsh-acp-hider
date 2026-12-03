@@ -97,9 +97,9 @@ function elementText(tag, text) {
 test('client 注册唯一模块 id', () => {
   const env = makeEnv();
   assert.equal(env.registrations.length, 1);
-  assert.equal(env.registrations[0].id, '@ianwusb/dsh-acp-hider');
+  assert.equal(env.registrations[0].id, '@swcmb/dsh-acp-hider');
   const exports = env.registrations[0].factory();
-  assert.equal(exports.name, '@ianwusb/dsh-acp-hider');
+  assert.equal(exports.name, '@swcmb/dsh-acp-hider');
   assert.equal(typeof exports.apply, 'function');
 });
 
